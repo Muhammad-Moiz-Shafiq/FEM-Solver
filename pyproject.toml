@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fem-solver-gui"
+dynamic = ["version"]
+description = "Beginner-friendly 2D finite element teaching app (ROD, BEAM, CST, Q4)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["PySide6>=6.7", "numpy>=1.26", "scipy>=1.11", "rich>=13"]
+
+[project.gui-scripts]
+fem-solver = "femgui.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "femgui.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+femgui = ["assets/*.png", "assets/fonts/*"]
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+extend-exclude = ["src/fem"]          # vendored solver: kept identical to upstream
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "I"]
+ignore = ["E501", "E741", "B008", "B023", "B905", "I001"]   # E741: E, I, L are engineering symbols

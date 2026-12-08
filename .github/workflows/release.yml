@@ -1,0 +1,65 @@
+name: Windows build
+
+# Push a tag like v0.1.0 to publish FEMSolver-Setup-0.1.0.exe on the Releases page.
+# "Run workflow" (manual) builds the same files as a downloadable artifact only.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Tests
+        run: pytest -q
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Version
+        id: ver
+        shell: bash
+        run: |
+          VERSION=$(python -c "import sys; sys.path.insert(0, 'src'); import femgui; print(femgui.__version__)")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+            echo "Tag $GITHUB_REF_NAME does not match femgui.__version__ $VERSION"; exit 1
+          fi
+      - name: Bundle with PyInstaller
+        run: pyinstaller packaging/femsolver.spec --noconfirm
+      - name: Check the bundled exe starts
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath dist\FEMSolver\FEMSolver.exe -PassThru
+          Start-Sleep -Seconds 10
+          if ($p.HasExited) { throw "FEMSolver.exe exited early with code $($p.ExitCode)" }
+          Stop-Process -Id $p.Id
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=${{ steps.ver.outputs.version }} packaging\installer.iss
+          Compress-Archive -Path dist\FEMSolver -DestinationPath dist\FEMSolver-${{ steps.ver.outputs.version }}-portable.zip
+      - uses: actions/upload-artifact@v5
+        with:
+          name: FEMSolver-${{ steps.ver.outputs.version }}-windows
+          path: |
+            dist/FEMSolver-Setup-*.exe
+            dist/FEMSolver-*-portable.zip
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/FEMSolver-Setup-*.exe dist/FEMSolver-*-portable.zip \
+            --title "FEM Solver $GITHUB_REF_NAME" --generate-notes
