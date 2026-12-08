@@ -1,0 +1,25 @@
+! Three-bar truss (same as fem/tests/test_rod.py). Units N, m, Pa.
+! Run:  python -m fem.main fem/examples/three_bar_truss.inp
+/PREP7
+MP,EX,1,70e9
+ET,1,ROD
+R,1,1e-4            ! area
+
+N,1, 0,0
+N,2, 0,1
+N,3, 1,1
+N,4,-1,0
+
+E,1,2
+E,1,3
+E,1,4
+
+D,2,ALL,0
+D,3,ALL,0
+D,4,ALL,0
+F,1,FY,-10000
+
+SOLVE
+PRDISP
+PRRSOL
+PRESOL

@@ -1,0 +1,27 @@
+! Cantilever plate, Q4 plane stress. Units N, mm, MPa.
+! 100 x 10 mm, 1 mm thick, clamped at x = 0, 100 N down at the tip.
+! Beam theory (with shear): tip deflection = P L^3/3EI + P L/(kGA) = 2.0156 mm
+! Run:  python -m fem.main fem/examples/cantilever_plate.inp
+/PREP7
+MP,EX,1,200e3
+MP,PRXY,1,0.3
+ET,1,Q4
+R,1,1                       ! thickness
+
+RECTMESH,0,100,0,10,40,4    ! 40 x 4 elements
+
+NSEL,S,LOC,X,0              ! root edge
+D,ALL,ALL,0
+NSEL,S,LOC,X,100            ! tip edge: 100 N shared by 5 nodes
+NSEL,R,LOC,Y,2.5,7.5
+F,ALL,FY,-25                ! 3 middle nodes x 25 N
+NSEL,S,LOC,X,100
+NSEL,R,LOC,Y,0
+F,ALL,FY,-12.5              ! bottom corner
+NSEL,S,LOC,X,100
+NSEL,R,LOC,Y,10
+F,ALL,FY,-12.5              ! top corner
+NSEL,ALL
+
+SOLVE
+PRNSOL,S

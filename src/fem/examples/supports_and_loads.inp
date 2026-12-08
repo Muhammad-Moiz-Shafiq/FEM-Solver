@@ -1,0 +1,33 @@
+! Every support and load type in one model. Units N, m, Pa.
+! Run:  python -m fem.main fem/examples/supports_and_loads.inp
+/PREP7
+MP,EX,1,200e9
+MP,DENS,1,7850
+ET,1,BEAM
+R,1,1e-3,1e-6,0.1
+
+N,1,0,0
+N,2,2,0
+N,3,4,0
+N,4,6,0
+N,5,8,0
+E,1,2
+E,2,3
+E,3,4
+E,4,5
+
+SUPPORT,1,FIXED              ! cantilever-type wall: Rx, Ry, M
+SUPPORT,3,SPRING,UY,2e5      ! elastic support: -k*u
+SUPPORT,5,INCLINED,30        ! roller on a 30 deg slope: one normal reaction
+
+BEAMLOAD,1,GY,-3000          ! uniform 3 kN/m down
+BEAMLOAD,2,GY,-3000,0        ! triangular, 3 kN/m -> 0
+BEAMLOAD,4,LY,-1000          ! uniform, perpendicular to the beam
+F,4,FY,-5000                 ! point load
+F,2,MZ,2000                  ! point moment (CCW +)
+ACEL,0,9.81                  ! self weight
+
+SOLVE
+DLIST
+PRRSOL
+PRESOL
